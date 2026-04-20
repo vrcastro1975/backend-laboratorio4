@@ -1,0 +1,30 @@
+services:
+  mongo-db:
+    image: mongo:7
+    container_name: my-mongo-db
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+      - ./airbnb:/opt/app/airbnb:ro
+      - ./mongo-init/init-db.sh:/docker-entrypoint-initdb.d/init-db.sh:ro
+
+  backend:
+    image: node:20
+    container_name: my-backend-api
+    working_dir: /app/backend
+    depends_on:
+      - mongo-db
+    environment:
+      - PORT=3000
+      - MONGO_URI=mongodb://mongo-db:27017
+      - MONGO_DB_NAME=airbnb
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./:/app
+    command: sh -c "npm install && npm run dev"
+
+volumes:
+  mongo-data:
