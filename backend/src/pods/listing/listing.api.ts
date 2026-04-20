@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { requireAdmin } from "../../common/middlewares/auth.middleware";
 import {
   sanitizePagination,
 } from "../../common/helpers/pagination.helper";
@@ -10,7 +11,9 @@ import {
   getListingById,
   insertListingReview,
   listListings,
+  updateListingById,
 } from "./listing.repository";
+import { UpdateListingApiModel } from "./listing.update.api-model";
 
 export const listingApi = Router();
 
@@ -67,4 +70,17 @@ listingApi.post("/:id/reviews", async (req, res) => {
   }
 
   res.status(201).send(mapListingDetailFromModelToApi(listing));
+});
+
+listingApi.put("/:id", requireAdmin, async (req, res) => {
+  const listingId = req.params.id.toString();
+  const payload = req.body as UpdateListingApiModel;
+  const listing = await updateListingById(listingId, payload);
+
+  if (!listing) {
+    res.status(404).send({ message: "Listing not found" });
+    return;
+  }
+
+  res.send(mapListingDetailFromModelToApi(listing));
 });

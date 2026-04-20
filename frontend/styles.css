@@ -82,3 +82,15 @@ button:hover {
   padding: 12px;
   overflow-x: auto;
 }
+
+.credentials-box {
+  background: #eef2ff;
+  border: 1px solid #c7d2fe;
+  border-radius: 8px;
+  padding: 10px;
+  margin-bottom: 10px;
+}
+
+.hidden {
+  display: none;
+}

@@ -30,6 +30,16 @@ Archivos principales de esta carpeta:
 
 ## 3) Flujo de ramas (qué se hizo y cómo revisar)
 
+## 3.0 CAMBIO DE PARADIGMA POR FASES
+
+Este laboratorio se ejecuta en 3 fases consecutivas, cada una con un objetivo distinto:
+
+- **Fase 1 - `feature/obligatorio`**: API base obligatoria (listado, detalle, alta de review, paginación, tests).
+- **Fase 2 - `feature/opcional`**: ampliación funcional (login, actualización de listing y control de rol admin).
+- **Fase 3 - `feature/mongoose`**: misma API, pero con implementación interna usando Mongoose.
+
+La idea clave es que cada fase parte de la anterior y añade un nuevo bloque de requisitos sin mezclar conceptos.
+
 Para evitar confusión, se distinguen dos contextos:
 
 1. **Flujo de desarrollo realizado durante la práctica** (incluye creación/publicación de ramas).
@@ -53,8 +63,8 @@ git checkout feature/obligatorio
 git checkout -b feature/opcional
 git push -u origin feature/opcional
 
-# crear mongoose desde obligatorio
-git checkout feature/obligatorio
+# crear mongoose desde opcional
+git checkout feature/opcional
 git checkout -b feature/mongoose
 git push -u origin feature/mongoose
 ```
@@ -62,6 +72,8 @@ git push -u origin feature/mongoose
 ### 3.2 Flujo para comprobar el ejercicio (revisión)
 
 Para revisar la práctica no es necesario crear ramas ni hacer `push`; solo hay que cambiar de rama y ejecutar comprobaciones.
+
+## ===== FASE 1: COMPROBACIÓN DE `feature/obligatorio` =====
 
 Paso 1: situarse en `feature/obligatorio`.
 
@@ -129,7 +141,9 @@ Resultado esperado en esta rama:
 - review insertada y visible en detalle,
 - build y tests en verde.
 
-Paso 2: situarse en `feature/opcional` (cuando esté implementada).
+## ===== FASE 2: COMPROBACIÓN DE `feature/opcional` =====
+
+Paso 2: situarse en `feature/opcional`.
 
 ```bash
 git checkout feature/opcional
@@ -149,7 +163,87 @@ git checkout feature/opcional
 docker compose up -d
 ```
 
-3. Validar con `curl` las funcionalidades opcionales que se implementen.
+3. Validar endpoints opcionales con `curl`:
+
+Login como usuario estándar:
+
+```bash
+curl -s -X POST "http://localhost:3000/api/auth/login" \
+  -H "Content-Type: application/json" \
+  -d '{"username":"usuario","password":"123"}'
+```
+
+También disponible como endpoint corto:
+
+```bash
+curl -s -X POST "http://localhost:3000/api/login" \
+  -H "Content-Type: application/json" \
+  -d '{"username":"usuario","password":"123"}'
+```
+
+Consultar primero el detalle actual del `listingId` de ejemplo:
+
+```bash
+curl -s "http://localhost:3000/api/listings/65097600a74000a4a4a22696"
+```
+
+Intentar cambiar el detalle de esa casa con usuario estándar (debe fallar):
+
+```bash
+curl -s -o /tmp/l4_user_forbidden.json -w "%{http_code}" \
+  -X PUT "http://localhost:3000/api/listings/65097600a74000a4a4a22696" \
+  -H "Authorization: Bearer lab4-token:usuario:user" \
+  -H "Content-Type: application/json" \
+  -d '{"description":"Intento de cambio desde usuario estándar"}'
+```
+
+Comprobación esperada: `403` (usuario sin privilegios de admin).
+
+Volver a consultar el detalle para verificar que no se ha aplicado el cambio:
+
+```bash
+curl -s "http://localhost:3000/api/listings/65097600a74000a4a4a22696"
+```
+
+Login como administrador:
+
+```bash
+curl -s -X POST "http://localhost:3000/api/auth/login" \
+  -H "Content-Type: application/json" \
+  -d '{"username":"admin","password":"admin123"}'
+```
+
+Consultar el detalle del mismo `listingId` antes de actualizar con admin:
+
+```bash
+curl -s "http://localhost:3000/api/listings/65097600a74000a4a4a22696"
+```
+
+Actualizar detalle de esa casa (solo admin):
+
+```bash
+curl -s -X PUT "http://localhost:3000/api/listings/65097600a74000a4a4a22696" \
+  -H "Authorization: Bearer lab4-token:admin:admin" \
+  -H "Content-Type: application/json" \
+  -d '{"description":"Descripción opcional actualizada","address":{"street":"Calle de prueba 123"}}'
+```
+
+Comprobación esperada: actualización correcta (`200`).
+
+Volver a consultar el detalle para verificar que el cambio sí se ha aplicado:
+
+```bash
+curl -s "http://localhost:3000/api/listings/65097600a74000a4a4a22696"
+```
+
+Comprobar protección de rol sin token (debe fallar):
+
+```bash
+curl -s -o /tmp/l4_put_unauth.json -w "%{http_code}" \
+  -X PUT "http://localhost:3000/api/listings/65097600a74000a4a4a22696" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Cambio sin autorizacion"}'
+```
 
 4. Ejecutar build y tests:
 
@@ -158,6 +252,8 @@ cd backend
 npm run build
 npm test
 ```
+
+## ===== FASE 3: COMPROBACIÓN DE `feature/mongoose` (cuando esté implementada) =====
 
 Paso 3: situarse en `feature/mongoose` (cuando esté implementada).
 
@@ -302,6 +398,82 @@ Comprobaciones:
 - que la fecha la genera backend,
 - que aparece en el detalle posterior de ese alojamiento.
 
+### 8.4 Endpoints opcionales (feature/opcional)
+
+Caso 1: usuario estándar (sin permisos de actualización)
+
+1. Login como usuario estándar:
+
+```bash
+curl -s -X POST "http://localhost:3000/api/auth/login" \
+  -H "Content-Type: application/json" \
+  -d '{"username":"usuario","password":"123"}'
+```
+
+Resultado esperado: respuesta `200` con `token` y `role: "user"`.
+
+2. Intentar actualizar el detalle del mismo listing de ejemplo usando token de usuario:
+
+```bash
+curl -s -o /tmp/l4_user_forbidden.json -w "%{http_code}" \
+  -X PUT "http://localhost:3000/api/listings/65097600a74000a4a4a22696" \
+  -H "Authorization: Bearer lab4-token:usuario:user" \
+  -H "Content-Type: application/json" \
+  -d '{"description":"Intento de cambio desde usuario estándar"}'
+```
+
+Resultado esperado: `403` (el usuario estándar no tiene rol admin).
+
+3. Recuperar el detalle para comprobar que no se ha aplicado el cambio:
+
+```bash
+curl -s "http://localhost:3000/api/listings/65097600a74000a4a4a22696"
+```
+
+4. Desloguearse del frontend (si la comprobación se está haciendo en navegador) pulsando `Logout`.
+
+Nota: en pruebas con `curl` no existe sesión persistida en servidor; basta con dejar de enviar el token de usuario y usar después el token de admin.
+
+Caso 2: administrador (con permisos de actualización)
+
+1. Login como administrador:
+
+```bash
+curl -s -X POST "http://localhost:3000/api/auth/login" \
+  -H "Content-Type: application/json" \
+  -d '{"username":"admin","password":"admin123"}'
+```
+
+Resultado esperado: respuesta `200` con `token` y `role: "admin"`.
+
+2. Actualizar detalle del mismo listing con token admin:
+
+```bash
+curl -s -X PUT "http://localhost:3000/api/listings/65097600a74000a4a4a22696" \
+  -H "Authorization: Bearer lab4-token:admin:admin" \
+  -H "Content-Type: application/json" \
+  -d '{"description":"Descripción opcional actualizada","address":{"street":"Calle de prueba 123"}}'
+```
+
+Resultado esperado: respuesta `200` con detalle actualizado.
+
+3. Recuperar detalle para verificar que sí se aplicó el cambio:
+
+```bash
+curl -s "http://localhost:3000/api/listings/65097600a74000a4a4a22696"
+```
+
+Validación de seguridad adicional (sin token):
+
+```bash
+curl -s -o /tmp/l4_put_unauth.json -w "%{http_code}" \
+  -X PUT "http://localhost:3000/api/listings/65097600a74000a4a4a22696" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Cambio sin autorizacion"}'
+```
+
+Resultado esperado: `401`.
+
 ## 9) Comprobación opcional en navegador (frontend minimalista)
 
 Además de las comprobaciones oficiales con `curl`, se incluye un frontend opcional en `frontend/` para validar visualmente el flujo completo.
@@ -329,6 +501,40 @@ Comprobaciones visuales recomendadas:
 - buscar alojamientos por país y paginación,
 - abrir detalle desde un elemento del listado,
 - enviar una review y comprobar que se refleja en detalle.
+
+### 9.1 Login / logout en frontend
+
+El frontend muestra un bloque de credenciales de clase:
+
+- usuario estándar: `usuario / 123`
+- administrador: `admin / admin123`
+
+Pasos de comprobación:
+
+1. Abrir `http://localhost:3000`.
+2. Verificar que inicialmente solo se muestra el bloque de login (sin acceso al resto de secciones).
+3. Hacer login con `usuario / 123`.
+4. Verificar que se habilitan las secciones de la aplicación.
+5. Intentar actualizar un listing desde el bloque "Actualizar detalle".
+6. Verificar que la API rechaza la operación (no rol admin).
+7. Pulsar logout y verificar que se vuelve al modo login (secciones ocultas).
+8. Hacer login con `admin / admin123`.
+9. Repetir actualización de listing y verificar que se aplica correctamente.
+10. Pulsar logout para cerrar sesión.
+
+### 9.2 Actualizar y recuperar detalle desde frontend
+
+Pasos:
+
+1. En listado, pulsar "Ver detalle" sobre una casa.
+2. Comprobar que se rellenan automáticamente `Listing ID` en:
+   - bloque de reseñas,
+   - bloque de actualización.
+3. En "Actualizar detalle", introducir al menos un campo (por ejemplo `Resumen` o `Calle`).
+4. Pulsar "Actualizar listing" (con sesión de admin activa).
+5. Verificar:
+   - respuesta JSON de actualización en pantalla,
+   - detalle actualizado en el panel de detalle.
 
 ## 10) Comprobaciones de calidad técnica
 

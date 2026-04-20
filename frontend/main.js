@@ -5,6 +5,30 @@ const listingDetail = document.getElementById("listing-detail");
 const reviewForm = document.getElementById("review-form");
 const reviewResponse = document.getElementById("review-response");
 const reviewListingIdInput = document.getElementById("review-listing-id");
+const updateListingIdInput = document.getElementById("update-listing-id");
+const updateForm = document.getElementById("update-listing-form");
+const updateResponse = document.getElementById("update-response");
+const loginForm = document.getElementById("login-form");
+const logoutButton = document.getElementById("logout-button");
+const authStatus = document.getElementById("auth-status");
+const appSections = document.getElementById("app-sections");
+const loginPasswordInput = document.getElementById("login-password");
+
+let authToken = null;
+let authRole = null;
+
+const refreshAuthStatus = () => {
+  if (!authToken) {
+    authStatus.textContent = "Sin sesión activa.";
+    appSections.classList.add("hidden");
+    return;
+  }
+
+  authStatus.textContent = `Sesión activa como ${
+    authRole === "admin" ? "administrador" : "usuario"
+  }.`;
+  appSections.classList.remove("hidden");
+};
 
 const renderListings = (payload) => {
   paginationInfo.textContent = `Página ${payload.pagination.page} de ${payload.pagination.totalPages}. Total: ${payload.pagination.total}`;
@@ -25,6 +49,7 @@ const renderListings = (payload) => {
     button.addEventListener("click", async () => {
       const id = button.getAttribute("data-id");
       reviewListingIdInput.value = id;
+      updateListingIdInput.value = id;
       await loadListingDetail(id);
     });
   });
@@ -101,3 +126,72 @@ reviewForm.addEventListener("submit", async (event) => {
     await loadListingDetail(listingId);
   }
 });
+
+updateForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const listingId = updateListingIdInput.value.trim();
+  const description = document.getElementById("update-description").value.trim();
+  const street = document.getElementById("update-street").value.trim();
+
+  const payload = {};
+  if (description) {
+    payload.description = description;
+  }
+  if (street) {
+    payload.address = { street };
+  }
+
+  const response = await fetch(`/api/listings/${listingId}`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+    },
+    body: JSON.stringify(payload),
+  });
+
+  const responsePayload = await response.json();
+  updateResponse.textContent = JSON.stringify(responsePayload, null, 2);
+
+  if (response.ok) {
+    await loadListingDetail(listingId);
+  }
+});
+
+loginForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const username = document.getElementById("login-username").value.trim();
+  const password = document.getElementById("login-password").value.trim();
+
+  const response = await fetch("/api/login", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ username, password }),
+  });
+  const payload = await response.json();
+
+  if (!response.ok) {
+    authToken = null;
+    authRole = null;
+    refreshAuthStatus();
+    updateResponse.textContent = JSON.stringify(payload, null, 2);
+    loginPasswordInput.value = "";
+    return;
+  }
+
+  authToken = payload.token;
+  authRole = payload.role;
+  refreshAuthStatus();
+  loginPasswordInput.value = "";
+});
+
+logoutButton.addEventListener("click", () => {
+  authToken = null;
+  authRole = null;
+  refreshAuthStatus();
+  loginPasswordInput.value = "";
+});
+
+refreshAuthStatus();

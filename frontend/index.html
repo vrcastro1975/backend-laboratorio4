@@ -14,6 +14,34 @@
       </header>
 
       <section class="card">
+        <h2>Autenticación (opcional - práctica de clase)</h2>
+        <div class="credentials-box">
+          <p><strong>Usuario estándar:</strong> usuario / 123</p>
+          <p><strong>Usuario administrador:</strong> admin / admin123</p>
+        </div>
+        <form id="login-form" class="row">
+          <label>
+            Usuario
+            <input id="login-username" type="text" value="usuario" required />
+          </label>
+          <label>
+            Contraseña
+            <input
+              id="login-password"
+              type="password"
+              value=""
+              autocomplete="new-password"
+              required
+            />
+          </label>
+          <button type="submit">Login</button>
+          <button id="logout-button" type="button">Logout</button>
+        </form>
+        <p id="auth-status" class="muted">Sin sesión activa.</p>
+      </section>
+
+      <div id="app-sections" class="hidden">
+      <section class="card">
         <h2>Listado de alojamientos</h2>
         <form id="search-form" class="row">
           <label>
@@ -38,6 +66,23 @@
         <h2>Detalle del alojamiento</h2>
         <p class="muted">Seleccionar un elemento del listado para ver su detalle.</p>
         <div id="listing-detail"></div>
+        <h3>Actualizar detalle (requiere admin)</h3>
+        <form id="update-listing-form">
+          <label>
+            Listing ID
+            <input id="update-listing-id" type="text" required />
+          </label>
+          <label>
+            Descripción
+            <input id="update-description" type="text" placeholder="Nueva descripción" />
+          </label>
+          <label>
+            Calle
+            <input id="update-street" type="text" placeholder="Nueva calle" />
+          </label>
+          <button type="submit">Actualizar listing</button>
+        </form>
+        <pre id="update-response" class="response"></pre>
       </section>
 
       <section class="card">
@@ -59,6 +104,7 @@
         </form>
         <pre id="review-response" class="response"></pre>
       </section>
+      </div>
     </main>
 
     <script src="/main.js"></script>

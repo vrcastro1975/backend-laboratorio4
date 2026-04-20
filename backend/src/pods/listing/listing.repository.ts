@@ -29,6 +29,21 @@ interface MongoListing {
   reviews?: MongoReview[];
 }
 
+interface UpdateListingInput {
+  name?: string;
+  summary?: string;
+  description?: string;
+  beds?: number;
+  bedrooms?: number;
+  bathrooms?: number;
+  image?: string;
+  address?: {
+    street?: string;
+    market?: string;
+    country?: string;
+  };
+}
+
 const parseNumber = (
   value: number | string | Decimal128 | undefined,
   fallback = 0
@@ -137,6 +152,67 @@ export const insertListingReview = async (
         },
       },
     }
+  );
+
+  if (result.matchedCount === 0) {
+    return null;
+  }
+
+  const updatedListing = await collection.findOne({ _id: listingId });
+  return updatedListing ? mapListingFromMongo(updatedListing) : null;
+};
+
+export const updateListingById = async (
+  id: string,
+  input: UpdateListingInput
+): Promise<Listing | null> => {
+  if (!ObjectId.isValid(id)) {
+    return null;
+  }
+
+  const updateFields: Record<string, unknown> = {};
+  if (typeof input.name === "string") {
+    updateFields.name = input.name.trim();
+  }
+  if (typeof input.summary === "string") {
+    updateFields.summary = input.summary.trim();
+  }
+  if (typeof input.description === "string") {
+    updateFields.description = input.description.trim();
+  }
+  if (typeof input.beds === "number") {
+    updateFields.beds = input.beds;
+  }
+  if (typeof input.bedrooms === "number") {
+    updateFields.bedrooms = input.bedrooms;
+  }
+  if (typeof input.bathrooms === "number") {
+    updateFields.bathrooms = input.bathrooms;
+  }
+  if (typeof input.image === "string") {
+    updateFields["images.picture_url"] = input.image.trim();
+  }
+  if (input.address) {
+    if (typeof input.address.street === "string") {
+      updateFields["address.street"] = input.address.street.trim();
+    }
+    if (typeof input.address.market === "string") {
+      updateFields["address.market"] = input.address.market.trim();
+    }
+    if (typeof input.address.country === "string") {
+      updateFields["address.country"] = input.address.country.trim();
+    }
+  }
+
+  if (Object.keys(updateFields).length === 0) {
+    return getListingById(id);
+  }
+
+  const collection = await getListingsCollection();
+  const listingId = new ObjectId(id);
+  const result = await collection.updateOne(
+    { _id: listingId },
+    { $set: updateFields }
   );
 
   if (result.matchedCount === 0) {
