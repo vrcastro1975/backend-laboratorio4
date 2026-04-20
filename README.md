@@ -253,15 +253,27 @@ npm run build
 npm test
 ```
 
-## ===== FASE 3: COMPROBACIÓN DE `feature/mongoose` (cuando esté implementada) =====
+## ===== FASE 3: COMPROBACIÓN DE `feature/mongoose` =====
 
-Paso 3: situarse en `feature/mongoose` (cuando esté implementada).
+Paso 3: situarse en `feature/mongoose`.
 
 ```bash
 git checkout feature/mongoose
 ```
 
 Comprobaciones en esta rama:
+
+Implementación realizada paso a paso en esta fase:
+
+1. Se añade la dependencia `mongoose` en `backend/package.json`.
+2. Se crea la conexión centralizada en `backend/src/dals/mongo/mongoose.connection.ts`.
+3. Se define el modelo de datos de `listingsAndReviews` en `backend/src/dals/listing/listing.mongoose-model.ts`.
+4. Se reescribe `backend/src/pods/listing/listing.repository.ts` para usar consultas Mongoose en:
+   - listado con paginación y filtro por país,
+   - detalle por id,
+   - inserción de review,
+   - actualización de listing.
+5. Se actualiza `backend/src/index.ts` para conectar con Mongo usando Mongoose antes de arrancar el servidor.
 
 1. Cambiar de rama:
 
@@ -275,15 +287,102 @@ git checkout feature/mongoose
 docker compose up -d
 ```
 
-3. Repetir comprobaciones funcionales con `curl` (listado, detalle, alta de review).
+3. Validar que la API sigue siendo la misma por fuera (cambia solo la implementación interna con Mongoose):
 
-4. Ejecutar build y tests:
+3.1 Comprobar listado paginado:
+
+```bash
+curl -s "http://localhost:3000/api/listings?page=1&pageSize=3"
+```
+
+3.2 (Opcional) Comprobar listado filtrando por país:
+
+```bash
+curl -s "http://localhost:3000/api/listings?country=Portugal&page=1&pageSize=3"
+```
+
+3.3 Comprobar detalle por id:
+
+```bash
+curl -s "http://localhost:3000/api/listings/65097600a74000a4a4a22696"
+```
+
+3.4 Insertar una review en ese mismo id:
+
+```bash
+curl -s -X POST "http://localhost:3000/api/listings/65097600a74000a4a4a22696/reviews" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"usuario","comments":"Review desde rama mongoose"}'
+```
+
+3.5 Volver a consultar el detalle para verificar que la review se ha insertado:
+
+```bash
+curl -s "http://localhost:3000/api/listings/65097600a74000a4a4a22696"
+```
+
+4. Validar también endpoints opcionales (login y actualización protegida):
+
+4.1 Login como usuario estándar:
+
+```bash
+curl -s -X POST "http://localhost:3000/api/auth/login" \
+  -H "Content-Type: application/json" \
+  -d '{"username":"usuario","password":"123"}'
+```
+
+4.2 Intentar actualizar `description` con token de usuario estándar (debe fallar con `403`):
+
+```bash
+curl -s -o /tmp/l4_mongoose_user_forbidden.json -w "%{http_code}" \
+  -X PUT "http://localhost:3000/api/listings/65097600a74000a4a4a22696" \
+  -H "Authorization: Bearer lab4-token:usuario:user" \
+  -H "Content-Type: application/json" \
+  -d '{"description":"Intento de cambio desde usuario estandar en fase mongoose"}'
+```
+
+4.3 Verificar que `description` no ha cambiado:
+
+```bash
+curl -s "http://localhost:3000/api/listings/65097600a74000a4a4a22696"
+```
+
+4.4 Login admin:
+
+```bash
+curl -s -X POST "http://localhost:3000/api/auth/login" \
+  -H "Content-Type: application/json" \
+  -d '{"username":"admin","password":"admin123"}'
+```
+
+4.5 Actualizar `description` con token de admin (debe funcionar con `200`):
+
+```bash
+curl -s -X PUT "http://localhost:3000/api/listings/65097600a74000a4a4a22696" \
+  -H "Authorization: Bearer lab4-token:admin:admin" \
+  -H "Content-Type: application/json" \
+  -d '{"description":"Descripcion actualizada en fase mongoose"}'
+```
+
+4.6 Verificar que ahora sí ha cambiado `description`:
+
+```bash
+curl -s "http://localhost:3000/api/listings/65097600a74000a4a4a22696"
+```
+
+5. Ejecutar build y tests:
 
 ```bash
 cd backend
 npm run build
 npm test
 ```
+
+Resultado esperado en esta rama:
+
+- misma API REST y mismos endpoints que en fases anteriores,
+- acceso a datos implementado con Mongoose en lugar del driver nativo,
+- build y tests en verde.
 
 ## 4) Preparación de MongoDB con Docker
 
